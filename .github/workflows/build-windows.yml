@@ -1,0 +1,31 @@
+name: Build Windows
+
+# Windows desktop (.exe) — runs on a Windows runner; cannot be built on Linux/macOS.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "lib/**"
+      - "pubspec.yaml"
+      - "windows/**"
+      - ".github/workflows/build-windows.yml"
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.35.4"
+          channel: stable
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+      - run: flutter build windows --release
+      - name: Upload exe bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: rootmap-windows
+          path: build/windows/x64/runner/Release/

@@ -1,0 +1,25 @@
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+.pub/
+build/
+*.iml
+.idea/
+.vscode/
+*.log
+
+# Sync server local data (contains the user's own progress — never commit)
+/server/express/data.json
+/server/express/node_modules/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Signing (never commit real keys)
+*.jks
+*.keystore
+ios/Runner/GoogleService-Info.plist

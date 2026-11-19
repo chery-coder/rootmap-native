@@ -1,0 +1,1 @@
+{"dependencies":{"express":"^4.21.2"},"description":"Reference sync server for RootMap (English root-word map). Same GET/POST /sync/state protocol as the Cloudflare Worker in ../cloudflare-worker.","license":"MIT","main":"server.js","name":"rootmap-sync-server","scripts":{"dev":"node --watch server.js","start":"node server.js"},"version":"1.0.0"}

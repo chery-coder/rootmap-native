@@ -1,0 +1,42 @@
+name: Build iOS
+
+# iOS IPA — MUST run on a macOS runner with Xcode; it cannot be built
+# on Linux or Windows. This workflow builds an unsigned IPA
+# (`--no-codesign`) so it works without Apple Developer certificates
+# for testing; for App Store / TestFlight distribution, add your
+# signing certificates + provisioning profile as GitHub secrets and
+# an ExportOptions.plist, then run `flutter build ipa` (signed).
+# Apple Developer Program membership is $99/year.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "lib/**"
+      - "pubspec.yaml"
+      - "ios/**"
+      - ".github/workflows/build-ios.yml"
+  workflow_dispatch:
+
+jobs:
+  build-ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.35.4"
+          channel: stable
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+      - run: flutter build ios --release --no-codesign
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p Payload
+          cp -r build/ios/iphoneos/Runner.app Payload/
+          zip -r rootmap-ios-unsigned.ipa Payload
+      - name: Upload IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: rootmap-ios-unsigned-ipa
+          path: rootmap-ios-unsigned.ipa
