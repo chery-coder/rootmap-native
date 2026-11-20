@@ -28,19 +28,39 @@ function toJson(row) {
   };
 }
 
+const CORS_HEADERS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+};
+
+function jsonResponse(data, init = {}) {
+  return Response.json(data, {
+    ...init,
+    headers: {
+      ...CORS_HEADERS,
+      ...(init.headers || {}),
+    },
+  });
+}
+
 export default {
   async fetch(request, env) {
+    if (request.method === 'OPTIONS') {
+      return new Response(null, { status: 204, headers: CORS_HEADERS });
+    }
+
     const url = new URL(request.url);
     const db = env.DB;
 
     if (url.pathname === '/health') {
       const row = await db.prepare('SELECT COUNT(*) AS n FROM word_state').first();
-      return Response.json({ ok: true, words: row?.n ?? 0 });
+      return jsonResponse({ ok: true, words: row?.n ?? 0 });
     }
 
     if (url.pathname === '/sync/state' && request.method === 'GET') {
       const { results } = await db.prepare('SELECT * FROM word_state').all();
-      return Response.json({ states: (results ?? []).map(toJson) });
+      return jsonResponse({ states: (results ?? []).map(toJson) });
     }
 
     if (url.pathname === '/sync/state' && request.method === 'POST') {
@@ -48,7 +68,7 @@ export default {
       try {
         body = await request.json();
       } catch {
-        return Response.json({ error: 'invalid JSON' }, { status: 400 });
+        return jsonResponse({ error: 'invalid JSON' }, { status: 400 });
       }
       const incoming = Array.isArray(body.states) ? body.states : [];
       const stmts = [];
@@ -79,9 +99,9 @@ export default {
       }
       if (stmts.length > 0) await db.batch(stmts);
       const { results } = await db.prepare('SELECT * FROM word_state').all();
-      return Response.json({ states: (results ?? []).map(toJson) });
+      return jsonResponse({ states: (results ?? []).map(toJson) });
     }
 
-    return Response.json({ error: 'not found' }, { status: 404 });
+    return jsonResponse({ error: 'not found' }, { status: 404 });
   },
 };
