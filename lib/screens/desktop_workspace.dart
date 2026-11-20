@@ -247,6 +247,10 @@ class _DesktopWorkspaceState extends State<DesktopWorkspace> {
   }
 
   Widget _buildTopBar() {
+    final screenWidth = MediaQuery.sizeOf(context).width;
+    final showStatsBadge = screenWidth >= 1180;
+    final progressBarWidth = screenWidth >= 1120 ? 84.0 : 52.0;
+
     final statusText = switch (app.sync.status) {
       SyncStatus.syncing => '同步中…',
       SyncStatus.synced => '已同步',
@@ -254,10 +258,15 @@ class _DesktopWorkspaceState extends State<DesktopWorkspace> {
       SyncStatus.error => '同步失败',
       SyncStatus.idle => app.sync.enabled ? '未同步' : '仅本机',
     };
+    final syncTooltip = app.sync.enabled
+        ? (app.sync.lastError != null
+            ? '上次同步失败：${app.sync.lastError}'
+            : '同步地址：${app.sync.baseUrl}（点击管理）')
+        : '点击配置云端同步服务器';
 
     return Container(
       height: 60,
-      padding: const EdgeInsets.symmetric(horizontal: 18),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: const BoxDecoration(
         color: Color(0xFF101010),
         border: Border(bottom: BorderSide(color: Color(0xFF222222))),
@@ -299,6 +308,7 @@ class _DesktopWorkspaceState extends State<DesktopWorkspace> {
                   const SizedBox(width: 10),
                   const Text(
                     '词根地图',
+                    softWrap: false,
                     style: TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.bold,
@@ -306,29 +316,32 @@ class _DesktopWorkspaceState extends State<DesktopWorkspace> {
                       letterSpacing: 0.5,
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 7,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: RootMapTheme.surfaceMuted,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      '${app.repo.roots.length} 词根 · ${app.totalWords} 词',
-                      style: const TextStyle(
-                        color: RootMapTheme.textMuted,
-                        fontSize: 11,
+                  if (showStatsBadge) ...[
+                    const SizedBox(width: 8),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: RootMapTheme.surfaceMuted,
+                        borderRadius: BorderRadius.circular(6),
+                      ),
+                      child: Text(
+                        '${app.repo.roots.length} 词根 · ${app.totalWords} 词',
+                        softWrap: false,
+                        style: const TextStyle(
+                          color: RootMapTheme.textMuted,
+                          fontSize: 11,
+                        ),
                       ),
                     ),
-                  ),
+                  ],
                 ],
               ),
             ),
           ),
-          const SizedBox(width: 20),
+          const SizedBox(width: 16),
 
           // Global search
           Expanded(
@@ -381,7 +394,7 @@ class _DesktopWorkspaceState extends State<DesktopWorkspace> {
             ),
           ),
 
-          const SizedBox(width: 20),
+          const SizedBox(width: 14),
 
           // Progress pill
           Container(
@@ -392,18 +405,20 @@ class _DesktopWorkspaceState extends State<DesktopWorkspace> {
               border: Border.all(color: const Color(0xFF262626)),
             ),
             child: Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Text(
                   '已解锁 ${app.unlockedCount}/${app.totalWords}',
+                  softWrap: false,
                   style: const TextStyle(
                     color: RootMapTheme.orange,
                     fontWeight: FontWeight.w600,
                     fontSize: 12,
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 8),
                 SizedBox(
-                  width: 84,
+                  width: progressBarWidth,
                   child: LinearProgressIndicator(
                     value: app.progress,
                     backgroundColor: const Color(0xFF2A2A2A),
@@ -416,17 +431,21 @@ class _DesktopWorkspaceState extends State<DesktopWorkspace> {
             ),
           ),
 
-          const SizedBox(width: 10),
+          const SizedBox(width: 8),
 
           // Random fly button
           OutlinedButton.icon(
             onPressed: _randomFly,
-            icon: const Icon(Icons.shuffle, size: 16),
-            label: const Text('随机漫游', style: TextStyle(fontSize: 12)),
+            icon: const Icon(Icons.shuffle, size: 15),
+            label: const Text(
+              '随机漫游',
+              softWrap: false,
+              style: TextStyle(fontSize: 12),
+            ),
             style: OutlinedButton.styleFrom(
               foregroundColor: Colors.white,
               side: const BorderSide(color: Color(0xFF2F2F2F)),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+              padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 10),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
               ),
@@ -436,39 +455,46 @@ class _DesktopWorkspaceState extends State<DesktopWorkspace> {
           const SizedBox(width: 8),
 
           // Sync button
-          OutlinedButton.icon(
-            onPressed: _showSyncDialog,
-            icon: app.syncing
-                ? const SizedBox(
-                    width: 14,
-                    height: 14,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : Icon(
-                    Icons.cloud_sync,
-                    size: 16,
-                    color: app.sync.enabled
-                        ? RootMapTheme.teal
-                        : RootMapTheme.textMuted,
-                  ),
-            label: Text(
-              statusText,
-              style: TextStyle(
-                fontSize: 12,
-                color: app.sync.enabled
-                    ? RootMapTheme.teal
-                    : RootMapTheme.textMuted,
+          Tooltip(
+            message: syncTooltip,
+            child: OutlinedButton.icon(
+              onPressed: _showSyncDialog,
+              icon: app.syncing
+                  ? const SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : Icon(
+                      Icons.cloud_sync,
+                      size: 15,
+                      color: app.sync.enabled
+                          ? RootMapTheme.teal
+                          : RootMapTheme.textMuted,
+                    ),
+              label: Text(
+                statusText,
+                softWrap: false,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: app.sync.enabled
+                      ? RootMapTheme.teal
+                      : RootMapTheme.textMuted,
+                ),
               ),
-            ),
-            style: OutlinedButton.styleFrom(
-              side: BorderSide(
-                color: app.sync.enabled
-                    ? RootMapTheme.teal.withAlpha(90)
-                    : const Color(0xFF2F2F2F),
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(10),
+              style: OutlinedButton.styleFrom(
+                side: BorderSide(
+                  color: app.sync.enabled
+                      ? RootMapTheme.teal.withAlpha(90)
+                      : const Color(0xFF2F2F2F),
+                ),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 11,
+                  vertical: 10,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
               ),
             ),
           ),
@@ -750,78 +776,94 @@ class _DesktopWorkspaceState extends State<DesktopWorkspace> {
     return Column(
       children: [
         // Stage toolbar
-        Container(
-          height: 50,
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          decoration: const BoxDecoration(
-            color: Color(0xFF0D0D0D),
-            border: Border(bottom: BorderSide(color: Color(0xFF1E1E1E))),
-          ),
-          child: Row(
-            children: [
-              Text(
-                _section == _NavSection.devRoots
-                    ? '开发高频词根 (${roots.length})'
-                    : '全景词根星图 (${roots.length})',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 14,
-                ),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final showInlineLegend = constraints.maxWidth >= 600;
+            return Container(
+              height: 50,
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              decoration: const BoxDecoration(
+                color: Color(0xFF0D0D0D),
+                border: Border(bottom: BorderSide(color: Color(0xFF1E1E1E))),
               ),
-              const SizedBox(width: 14),
-              _dotLegend(RootMapTheme.orange, '通用词根'),
-              const SizedBox(width: 12),
-              _dotLegend(RootMapTheme.teal, '开发词根'),
-              const SizedBox(width: 12),
-              _dotLegend(Colors.white, '已解锁实心'),
-              const Spacer(),
-              SegmentedButton<_OverviewMode>(
-                showSelectedIcon: false,
-                style: ButtonStyle(
-                  visualDensity: VisualDensity.compact,
-                  backgroundColor: WidgetStateProperty.resolveWith((states) {
-                    if (states.contains(WidgetState.selected)) {
-                      return RootMapTheme.orange.withAlpha(36);
-                    }
-                    return const Color(0xFF171717);
-                  }),
-                  foregroundColor: WidgetStateProperty.resolveWith((states) {
-                    if (states.contains(WidgetState.selected)) {
-                      return RootMapTheme.orange;
-                    }
-                    return RootMapTheme.textMuted;
-                  }),
-                  side: WidgetStateProperty.all(
-                    const BorderSide(color: Color(0xFF2B2B2B)),
-                  ),
-                ),
-                segments: const [
-                  ButtonSegment(
-                    value: _OverviewMode.orbit,
-                    icon: Icon(Icons.radar, size: 15),
-                    label: Text(
-                      '星图',
-                      softWrap: false,
-                      style: TextStyle(fontSize: 12),
+              child: Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      _section == _NavSection.devRoots
+                          ? '开发高频词根 (${roots.length})'
+                          : '全景词根星图 (${roots.length})',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 14,
+                      ),
                     ),
                   ),
-                  ButtonSegment(
-                    value: _OverviewMode.grid,
-                    icon: Icon(Icons.grid_view, size: 15),
-                    label: Text(
-                      '矩阵',
-                      softWrap: false,
-                      style: TextStyle(fontSize: 12),
+                  if (showInlineLegend) ...[
+                    const SizedBox(width: 14),
+                    _dotLegend(RootMapTheme.orange, '通用词根'),
+                    const SizedBox(width: 10),
+                    _dotLegend(RootMapTheme.teal, '开发词根'),
+                    const SizedBox(width: 10),
+                    _dotLegend(Colors.white, '已解锁'),
+                  ],
+                  const Spacer(),
+                  const SizedBox(width: 10),
+                  SegmentedButton<_OverviewMode>(
+                    showSelectedIcon: false,
+                    style: ButtonStyle(
+                      visualDensity: VisualDensity.compact,
+                      backgroundColor: WidgetStateProperty.resolveWith((
+                        states,
+                      ) {
+                        if (states.contains(WidgetState.selected)) {
+                          return RootMapTheme.orange.withAlpha(36);
+                        }
+                        return const Color(0xFF171717);
+                      }),
+                      foregroundColor: WidgetStateProperty.resolveWith((
+                        states,
+                      ) {
+                        if (states.contains(WidgetState.selected)) {
+                          return RootMapTheme.orange;
+                        }
+                        return RootMapTheme.textMuted;
+                      }),
+                      side: WidgetStateProperty.all(
+                        const BorderSide(color: Color(0xFF2B2B2B)),
+                      ),
                     ),
+                    segments: const [
+                      ButtonSegment(
+                        value: _OverviewMode.orbit,
+                        icon: Icon(Icons.radar, size: 15),
+                        label: Text(
+                          '星图',
+                          softWrap: false,
+                          style: TextStyle(fontSize: 12),
+                        ),
+                      ),
+                      ButtonSegment(
+                        value: _OverviewMode.grid,
+                        icon: Icon(Icons.grid_view, size: 15),
+                        label: Text(
+                          '矩阵',
+                          softWrap: false,
+                          style: TextStyle(fontSize: 12),
+                        ),
+                      ),
+                    ],
+                    selected: {_overviewMode},
+                    onSelectionChanged: (s) =>
+                        setState(() => _overviewMode = s.first),
                   ),
                 ],
-                selected: {_overviewMode},
-                onSelectionChanged: (s) =>
-                    setState(() => _overviewMode = s.first),
               ),
-            ],
-          ),
+            );
+          },
         ),
         Expanded(
           child: _overviewMode == _OverviewMode.orbit
@@ -1141,7 +1183,7 @@ class _DesktopWorkspaceState extends State<DesktopWorkspace> {
             crossAxisCount: cols,
             crossAxisSpacing: 14,
             mainAxisSpacing: 14,
-            childAspectRatio: 1.55,
+            mainAxisExtent: 132,
           ),
           itemCount: roots.length,
           itemBuilder: (context, i) {
@@ -1290,7 +1332,10 @@ class _DesktopWorkspaceState extends State<DesktopWorkspace> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 4,
+                      crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         Text(
                           root.root,
@@ -1300,7 +1345,6 @@ class _DesktopWorkspaceState extends State<DesktopWorkspace> {
                             fontSize: 18,
                           ),
                         ),
-                        const SizedBox(width: 8),
                         Text(
                           '· ${root.meaning}',
                           style: const TextStyle(
@@ -1308,8 +1352,7 @@ class _DesktopWorkspaceState extends State<DesktopWorkspace> {
                             fontSize: 15,
                           ),
                         ),
-                        if (root.dev) ...[
-                          const SizedBox(width: 8),
+                        if (root.dev)
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 6,
@@ -1328,8 +1371,6 @@ class _DesktopWorkspaceState extends State<DesktopWorkspace> {
                               ),
                             ),
                           ),
-                        ],
-                        const SizedBox(width: 12),
                         Text(
                           '已解锁 $unlockedHere/${root.words.length}',
                           style: const TextStyle(
@@ -1417,7 +1458,7 @@ class _DesktopWorkspaceState extends State<DesktopWorkspace> {
             crossAxisCount: cols,
             crossAxisSpacing: 12,
             mainAxisSpacing: 12,
-            childAspectRatio: showNote ? 1.45 : 1.75,
+            mainAxisExtent: showNote ? 128 : 114,
           ),
           itemCount: words.length,
           itemBuilder: (context, i) {
@@ -1822,7 +1863,7 @@ class _DesktopWorkspaceState extends State<DesktopWorkspace> {
                                 maxCrossAxisExtent: 280,
                                 crossAxisSpacing: 12,
                                 mainAxisSpacing: 12,
-                                childAspectRatio: 1.85,
+                                mainAxisExtent: 114,
                               ),
                           itemCount: matchedWords.length,
                           itemBuilder: (context, i) {
@@ -2264,54 +2305,104 @@ class _WordInspectorPanelState extends State<_WordInspectorPanel> {
           // Inspector top bar
           Container(
             height: 50,
-            padding: const EdgeInsets.symmetric(horizontal: 14),
+            padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: const BoxDecoration(
               border: Border(bottom: BorderSide(color: Color(0xFF202020))),
             ),
             child: Row(
               children: [
-                ActionChip(
-                  backgroundColor: const Color(0xFF1B1B1B),
-                  side: BorderSide(
-                    color: root.dev
-                        ? RootMapTheme.teal.withAlpha(110)
-                        : RootMapTheme.orange.withAlpha(110),
+                Expanded(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Tooltip(
+                      message: '${root.root} · ${root.meaning}（点击进入领地）',
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(8),
+                        onTap: () => widget.onSelectRoot(root),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 5,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFF1A1A1A),
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(
+                              color: root.dev
+                                  ? RootMapTheme.teal.withAlpha(120)
+                                  : RootMapTheme.orange.withAlpha(120),
+                            ),
+                          ),
+                          child: Text(
+                            '${root.root} · ${root.meaning}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
-                  label: Text(
-                    '${root.root} · ${root.meaning}',
-                    style: const TextStyle(color: Colors.white, fontSize: 12),
-                  ),
-                  onPressed: () => widget.onSelectRoot(root),
                 ),
-                const Spacer(),
+                const SizedBox(width: 6),
                 IconButton(
                   tooltip: '上一个',
-                  icon: const Icon(Icons.chevron_left, size: 20),
+                  visualDensity: VisualDensity.compact,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints.tightFor(
+                    width: 30,
+                    height: 30,
+                  ),
+                  icon: const Icon(Icons.chevron_left, size: 19),
                   onPressed: hasPrev
                       ? () => widget.onSelectWord(root.words[idx - 1])
                       : null,
                 ),
                 Text(
                   '${idx + 1}/${root.words.length}',
+                  softWrap: false,
                   style: const TextStyle(
                     color: RootMapTheme.textMuted,
                     fontSize: 12,
+                    fontFeatures: [FontFeature.tabularFigures()],
                   ),
                 ),
                 IconButton(
                   tooltip: '下一个',
-                  icon: const Icon(Icons.chevron_right, size: 20),
+                  visualDensity: VisualDensity.compact,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints.tightFor(
+                    width: 30,
+                    height: 30,
+                  ),
+                  icon: const Icon(Icons.chevron_right, size: 19),
                   onPressed: hasNext
                       ? () => widget.onSelectWord(root.words[idx + 1])
                       : null,
                 ),
                 IconButton(
                   tooltip: state.favorite ? '取消收藏' : '收藏',
-                  icon: Icon(
-                    state.favorite ? Icons.star : Icons.star_border,
-                    color: state.favorite ? RootMapTheme.teal : Colors.white,
-                    size: 20,
+                  visualDensity: VisualDensity.compact,
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints.tightFor(
+                    width: 32,
+                    height: 32,
                   ),
+                  icon: state.favorite
+                      ? const Icon(
+                          Icons.star,
+                          color: RootMapTheme.teal,
+                          size: 19,
+                        )
+                      : const Icon(
+                          Icons.star_border,
+                          color: Colors.white,
+                          size: 19,
+                        ),
                   onPressed: () => widget.app.toggleFavorite(word.en),
                 ),
               ],
@@ -2527,6 +2618,7 @@ class _WordInspectorPanelState extends State<_WordInspectorPanel> {
                       for (final w in root.words)
                         ChoiceChip(
                           visualDensity: VisualDensity.compact,
+                          showCheckmark: false,
                           label: Text(
                             w.en,
                             style: TextStyle(
@@ -2538,8 +2630,16 @@ class _WordInspectorPanelState extends State<_WordInspectorPanel> {
                           ),
                           selected: w.en == word.en,
                           selectedColor: RootMapTheme.orange,
-                          backgroundColor: const Color(0xFF1A1A1A),
-                          side: const BorderSide(color: Color(0xFF2B2B2B)),
+                          backgroundColor: widget.app.stateFor(w.en).unlocked
+                              ? RootMapTheme.orange.withAlpha(24)
+                              : const Color(0xFF1A1A1A),
+                          side: BorderSide(
+                            color: w.en == word.en
+                                ? RootMapTheme.orange
+                                : (widget.app.stateFor(w.en).unlocked
+                                    ? RootMapTheme.orange.withAlpha(90)
+                                    : const Color(0xFF2B2B2B)),
+                          ),
                           onSelected: (_) {
                             if (w.en != word.en) widget.onSelectWord(w);
                           },

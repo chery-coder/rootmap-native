@@ -63,10 +63,9 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
             builder: (context, _) {
               final fav = app.stateFor(word.en).favorite;
               return IconButton(
-                icon: Icon(
-                  fav ? Icons.star : Icons.star_border,
-                  color: fav ? RootMapTheme.teal : Colors.white,
-                ),
+                icon: fav
+                    ? const Icon(Icons.star, color: RootMapTheme.teal)
+                    : const Icon(Icons.star_border, color: Colors.white),
                 tooltip: fav ? '取消收藏' : '收藏',
                 onPressed: () => app.toggleFavorite(word.en),
               );

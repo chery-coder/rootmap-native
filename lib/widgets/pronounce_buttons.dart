@@ -72,14 +72,14 @@ class _AccentButton extends StatelessWidget {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
-              active ? Icons.graphic_eq : Icons.volume_up,
-              size: 15,
-              color: active ? accentColor : Colors.white70,
-            ),
+            if (active)
+              Icon(Icons.graphic_eq, size: 15, color: accentColor)
+            else
+              const Icon(Icons.volume_up, size: 15, color: Colors.white70),
             const SizedBox(width: 5),
             Text(
               label,
+              softWrap: false,
               style: TextStyle(
                 color: active ? accentColor : Colors.white,
                 fontSize: 12,
@@ -112,11 +112,17 @@ class SpeakIconButton extends StatelessWidget {
           onTap: () => speech.speak(word, accent: 'en-US'),
           child: Padding(
             padding: const EdgeInsets.all(4),
-            child: Icon(
-              speaking ? Icons.graphic_eq : Icons.volume_up_outlined,
-              size: 16,
-              color: speaking ? RootMapTheme.orange : RootMapTheme.textMuted,
-            ),
+            child: speaking
+                ? const Icon(
+                    Icons.graphic_eq,
+                    size: 16,
+                    color: RootMapTheme.orange,
+                  )
+                : const Icon(
+                    Icons.volume_up_outlined,
+                    size: 16,
+                    color: RootMapTheme.textMuted,
+                  ),
           ),
         );
       },
