@@ -40,6 +40,7 @@ class _DesktopWorkspaceState extends State<DesktopWorkspace> {
   RootEntry? _selectedRoot;
   WordEntry? _selectedWord;
   RootEntry? _hoveredRoot;
+  Offset? _hoverLocalPos;
 
   final TextEditingController _globalSearchCtrl = TextEditingController();
   final TextEditingController _sidebarFilterCtrl = TextEditingController();
@@ -830,233 +831,284 @@ class _DesktopWorkspaceState extends State<DesktopWorkspace> {
       ];
     }
 
-    return Stack(
-      children: [
-        InteractiveViewer(
-          transformationController: _orbitTransformCtrl,
-          minScale: 0.7,
-          maxScale: 3.5,
-          boundaryMargin: const EdgeInsets.all(160),
-          child: Center(
-            child: Padding(
-              padding: const EdgeInsets.all(18),
-              child: FittedBox(
-                fit: BoxFit.contain,
-                child: Builder(
-                  builder: (context) {
-                    const canvasSize = 1120.0;
-                    const center = Offset(canvasSize / 2, canvasSize / 2);
-                    final radii = rings.length == 1
-                        ? <double>[360.0]
-                        : <double>[240.0, 365.0, 495.0];
+    return LayoutBuilder(
+      builder: (context, stageConstraints) {
+        const cardWidth = 276.0;
+        const cardHeight = 128.0;
+        double cardLeft = 18;
+        double cardTop = 16;
+        if (_hoverLocalPos != null) {
+          final p = _hoverLocalPos!;
+          cardLeft = (p.dx + 18 + cardWidth <= stageConstraints.maxWidth - 12)
+              ? p.dx + 18
+              : p.dx - cardWidth - 18;
+          cardLeft = cardLeft.clamp(
+            12.0,
+            math.max(12.0, stageConstraints.maxWidth - cardWidth - 12),
+          );
+          cardTop = (p.dy - 24).clamp(
+            12.0,
+            math.max(12.0, stageConstraints.maxHeight - cardHeight - 12),
+          );
+        }
 
-                    return SizedBox(
-                      width: canvasSize,
-                      height: canvasSize,
-                      child: Stack(
-                        clipBehavior: Clip.none,
-                        children: [
-                          CustomPaint(
-                            size: const Size(canvasSize, canvasSize),
-                            painter: _MultiOrbitPainter(
-                              center: center,
-                              radii: radii,
-                            ),
-                          ),
-                          // Center Hub
-                          Positioned(
-                            left: center.dx - 82,
-                            top: center.dy - 82,
-                            child: Container(
-                              width: 164,
-                              height: 164,
-                              decoration: BoxDecoration(
-                                shape: BoxShape.circle,
-                                color: const Color(0xFF141414),
-                                border: Border.all(
-                                  color: RootMapTheme.orange,
-                                  width: 2.2,
+        return MouseRegion(
+          onHover: (event) {
+            if (_hoveredRoot != null) {
+              setState(() => _hoverLocalPos = event.localPosition);
+            } else {
+              _hoverLocalPos = event.localPosition;
+            }
+          },
+          onExit: (_) {
+            if (_hoveredRoot != null || _hoverLocalPos != null) {
+              setState(() {
+                _hoveredRoot = null;
+                _hoverLocalPos = null;
+              });
+            }
+          },
+          child: Stack(
+            children: [
+              InteractiveViewer(
+                transformationController: _orbitTransformCtrl,
+                minScale: 0.7,
+                maxScale: 3.5,
+                boundaryMargin: const EdgeInsets.all(160),
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(18),
+                    child: FittedBox(
+                      fit: BoxFit.contain,
+                      child: Builder(
+                        builder: (context) {
+                          const canvasSize = 1120.0;
+                          const center = Offset(canvasSize / 2, canvasSize / 2);
+                          final radii = rings.length == 1
+                              ? <double>[360.0]
+                              : <double>[240.0, 365.0, 495.0];
+
+                          return SizedBox(
+                            width: canvasSize,
+                            height: canvasSize,
+                            child: Stack(
+                              clipBehavior: Clip.none,
+                              children: [
+                                CustomPaint(
+                                  size: const Size(canvasSize, canvasSize),
+                                  painter: _MultiOrbitPainter(
+                                    center: center,
+                                    radii: radii,
+                                  ),
                                 ),
-                                boxShadow: [
-                                  BoxShadow(
-                                    color: RootMapTheme.orange.withAlpha(42),
-                                    blurRadius: 36,
-                                    spreadRadius: 6,
-                                  ),
-                                ],
-                              ),
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.center,
-                                children: [
-                                  Text(
-                                    '${roots.length} 词根',
-                                    style: const TextStyle(
-                                      color: RootMapTheme.orange,
-                                      fontWeight: FontWeight.bold,
-                                      fontSize: 22,
+                                // Center Hub
+                                Positioned(
+                                  left: center.dx - 82,
+                                  top: center.dy - 82,
+                                  child: Container(
+                                    width: 164,
+                                    height: 164,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: const Color(0xFF141414),
+                                      border: Border.all(
+                                        color: RootMapTheme.orange,
+                                        width: 2.2,
+                                      ),
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: RootMapTheme.orange.withAlpha(42),
+                                          blurRadius: 36,
+                                          spreadRadius: 6,
+                                        ),
+                                      ],
+                                    ),
+                                    child: Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Text(
+                                          '${roots.length} 词根',
+                                          style: const TextStyle(
+                                            color: RootMapTheme.orange,
+                                            fontWeight: FontWeight.bold,
+                                            fontSize: 22,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 3),
+                                        Text(
+                                          '${app.totalWords} 词',
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 15,
+                                          ),
+                                        ),
+                                        const SizedBox(height: 6),
+                                        const Text(
+                                          '悬停预览 · 点击进入',
+                                          style: TextStyle(
+                                            color: RootMapTheme.textMuted,
+                                            fontSize: 11,
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
-                                  const SizedBox(height: 3),
-                                  Text(
-                                    '${app.totalWords} 词',
-                                    style: const TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 15,
+                                ),
+                                // Nodes per ring
+                                for (var ringIdx = 0;
+                                    ringIdx < rings.length;
+                                    ringIdx++)
+                                  for (var i = 0; i < rings[ringIdx].length; i++)
+                                    _DesktopOrbitNode(
+                                      root: rings[ringIdx][i],
+                                      app: app,
+                                      center: center,
+                                      radius: radii[ringIdx],
+                                      angle:
+                                          (i / rings[ringIdx].length) *
+                                              math.pi *
+                                              2 -
+                                          math.pi / 2 +
+                                          (ringIdx * 0.08),
+                                      isHovered:
+                                          _hoveredRoot?.id ==
+                                          rings[ringIdx][i].id,
+                                      onHover: (hovered) {
+                                        setState(() {
+                                          _hoveredRoot = hovered
+                                              ? rings[ringIdx][i]
+                                              : (_hoveredRoot?.id ==
+                                                      rings[ringIdx][i].id
+                                                  ? null
+                                                  : _hoveredRoot);
+                                        });
+                                      },
+                                      onTap: () => _selectRoot(rings[ringIdx][i]),
                                     ),
-                                  ),
-                                  const SizedBox(height: 6),
-                                  const Text(
-                                    '悬停预览 · 点击进入',
-                                    style: TextStyle(
-                                      color: RootMapTheme.textMuted,
-                                      fontSize: 11,
-                                    ),
-                                  ),
-                                ],
-                              ),
+                              ],
                             ),
-                          ),
-                          // Nodes per ring
-                          for (var ringIdx = 0;
-                              ringIdx < rings.length;
-                              ringIdx++)
-                            for (var i = 0; i < rings[ringIdx].length; i++)
-                              _DesktopOrbitNode(
-                                root: rings[ringIdx][i],
-                                app: app,
-                                center: center,
-                                radius: radii[ringIdx],
-                                angle:
-                                    (i / rings[ringIdx].length) * math.pi * 2 -
-                                    math.pi / 2 +
-                                    (ringIdx * 0.08),
-                                isHovered:
-                                    _hoveredRoot?.id == rings[ringIdx][i].id,
-                                onHover: (hovered) {
-                                  setState(() {
-                                    _hoveredRoot = hovered
-                                        ? rings[ringIdx][i]
-                                        : (_hoveredRoot?.id ==
-                                                rings[ringIdx][i].id
-                                            ? null
-                                            : _hoveredRoot);
-                                  });
-                                },
-                                onTap: () => _selectRoot(rings[ringIdx][i]),
-                              ),
-                        ],
+                          );
+                        },
                       ),
-                    );
-                  },
-                ),
-              ),
-            ),
-          ),
-        ),
-
-        // Floating hover preview card (top-left)
-        if (_hoveredRoot != null)
-          Positioned(
-            left: 18,
-            top: 16,
-            child: IgnorePointer(
-              child: Container(
-                width: 280,
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: const Color(0xEE161616),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(
-                    color: _hoveredRoot!.dev
-                        ? RootMapTheme.teal.withAlpha(140)
-                        : RootMapTheme.orange.withAlpha(140),
+                    ),
                   ),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Text(
-                          _hoveredRoot!.root,
-                          style: TextStyle(
-                            color: _hoveredRoot!.dev
-                                ? RootMapTheme.teal
-                                : RootMapTheme.orange,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 17,
-                          ),
+              ),
+
+              // Cursor-following hover preview card (clamped within stage bounds)
+              if (_hoveredRoot != null)
+                Positioned(
+                  left: cardLeft,
+                  top: cardTop,
+                  child: IgnorePointer(
+                    child: Container(
+                      width: cardWidth,
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: const Color(0xF2161616),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: _hoveredRoot!.dev
+                              ? RootMapTheme.teal.withAlpha(160)
+                              : RootMapTheme.orange.withAlpha(160),
                         ),
-                        const Spacer(),
-                        Text(
-                          '${_hoveredRoot!.words.length} 词',
-                          style: const TextStyle(
-                            color: RootMapTheme.textMuted,
-                            fontSize: 12,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withAlpha(160),
+                            blurRadius: 18,
+                            offset: const Offset(0, 6),
                           ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      _hoveredRoot!.meaning,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 14,
+                        ],
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Text(
+                                _hoveredRoot!.root,
+                                style: TextStyle(
+                                  color: _hoveredRoot!.dev
+                                      ? RootMapTheme.teal
+                                      : RootMapTheme.orange,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 17,
+                                ),
+                              ),
+                              const Spacer(),
+                              Text(
+                                '${_hoveredRoot!.words.length} 词',
+                                style: const TextStyle(
+                                  color: RootMapTheme.textMuted,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            _hoveredRoot!.meaning,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 14,
+                            ),
+                          ),
+                          if (_hoveredRoot!.origin.isNotEmpty) ...[
+                            const SizedBox(height: 6),
+                            Text(
+                              _hoveredRoot!.origin,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                color: RootMapTheme.textMuted,
+                                fontSize: 12,
+                                height: 1.4,
+                              ),
+                            ),
+                          ],
+                        ],
                       ),
                     ),
-                    if (_hoveredRoot!.origin.isNotEmpty) ...[
-                      const SizedBox(height: 6),
-                      Text(
-                        _hoveredRoot!.origin,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: RootMapTheme.textMuted,
-                          fontSize: 12,
-                          height: 1.4,
-                        ),
+                  ),
+                ),
+
+              // Floating zoom controls (bottom-right)
+              Positioned(
+                right: 18,
+                bottom: 18,
+                child: Container(
+                  decoration: BoxDecoration(
+                    color: const Color(0xE6161616),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0xFF2C2C2C)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        tooltip: '放大',
+                        icon: const Icon(Icons.add, size: 18),
+                        onPressed: () => _zoomOrbit(1.25),
+                      ),
+                      IconButton(
+                        tooltip: '缩小',
+                        icon: const Icon(Icons.remove, size: 18),
+                        onPressed: () => _zoomOrbit(0.8),
+                      ),
+                      IconButton(
+                        tooltip: '重置视图',
+                        icon: const Icon(Icons.center_focus_strong, size: 17),
+                        onPressed: _resetOrbit,
                       ),
                     ],
-                  ],
+                  ),
                 ),
               ),
-            ),
+            ],
           ),
-
-        // Floating zoom controls (bottom-right)
-        Positioned(
-          right: 18,
-          bottom: 18,
-          child: Container(
-            decoration: BoxDecoration(
-              color: const Color(0xE6161616),
-              borderRadius: BorderRadius.circular(10),
-              border: Border.all(color: const Color(0xFF2C2C2C)),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  tooltip: '放大',
-                  icon: const Icon(Icons.add, size: 18),
-                  onPressed: () => _zoomOrbit(1.25),
-                ),
-                IconButton(
-                  tooltip: '缩小',
-                  icon: const Icon(Icons.remove, size: 18),
-                  onPressed: () => _zoomOrbit(0.8),
-                ),
-                IconButton(
-                  tooltip: '重置视图',
-                  icon: const Icon(Icons.center_focus_strong, size: 17),
-                  onPressed: _resetOrbit,
-                ),
-              ],
-            ),
-          ),
-        ),
-      ],
+        );
+      },
     );
   }
 
