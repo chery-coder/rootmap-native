@@ -800,12 +800,20 @@ class _DesktopWorkspaceState extends State<DesktopWorkspace> {
                   ButtonSegment(
                     value: _OverviewMode.orbit,
                     icon: Icon(Icons.radar, size: 15),
-                    label: Text('三环星图', style: TextStyle(fontSize: 12)),
+                    label: Text(
+                      '星图',
+                      softWrap: false,
+                      style: TextStyle(fontSize: 12),
+                    ),
                   ),
                   ButtonSegment(
                     value: _OverviewMode.grid,
                     icon: Icon(Icons.grid_view, size: 15),
-                    label: Text('词根矩阵', style: TextStyle(fontSize: 12)),
+                    label: Text(
+                      '矩阵',
+                      softWrap: false,
+                      style: TextStyle(fontSize: 12),
+                    ),
                   ),
                 ],
                 selected: {_overviewMode},

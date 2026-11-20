@@ -18,6 +18,7 @@ class WordStateStore {
   static const _keySyncUrl = 'sync_base_url';
   static const _keyDeviceId = 'sync_device_id';
   static const _keyDirty = 'sync_dirty';
+  static const _keyLastSyncedAt = 'sync_last_synced_at';
 
   static Future<WordStateStore> open() async {
     final prefs = await SharedPreferences.getInstance();
@@ -100,4 +101,9 @@ class WordStateStore {
   bool get isDirty => _prefs.getBool(_keyDirty) ?? false;
 
   Future<void> markClean() => _prefs.setBool(_keyDirty, false);
+
+  int get lastSyncedAtMs => _prefs.getInt(_keyLastSyncedAt) ?? 0;
+
+  Future<void> setLastSyncedAtMs(int ms) =>
+      _prefs.setInt(_keyLastSyncedAt, ms);
 }

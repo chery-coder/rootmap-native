@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../data/roots_repository.dart';
@@ -18,6 +20,7 @@ class AppState extends ChangeNotifier {
 
   Map<String, WordState> _states = {};
   bool _syncing = false;
+  Timer? _autoSyncTimer;
 
   static Future<AppState> init() async {
     final repo = await RootsRepository.load();
@@ -25,6 +28,9 @@ class AppState extends ChangeNotifier {
     final sync = SyncService(store);
     final app = AppState._(repo, store, sync);
     app._states = await store.loadAll();
+    if (sync.enabled) {
+      unawaited(app.syncNow());
+    }
     return app;
   }
 
@@ -57,6 +63,15 @@ class AppState extends ChangeNotifier {
     _states[state.en] = state;
     await store.upsert(state);
     notifyListeners();
+    _scheduleAutoSync();
+  }
+
+  void _scheduleAutoSync() {
+    if (!sync.enabled) return;
+    _autoSyncTimer?.cancel();
+    _autoSyncTimer = Timer(const Duration(milliseconds: 1500), () {
+      unawaited(syncNow());
+    });
   }
 
   int _now() => DateTime.now().millisecondsSinceEpoch;
@@ -83,10 +98,15 @@ class AppState extends ChangeNotifier {
     await store.clearUnlocked();
     _states = await store.loadAll();
     notifyListeners();
+    _scheduleAutoSync();
   }
 
   Future<void> setSyncUrl(String url) async {
     await store.setSyncBaseUrl(url);
+    if (url.trim().isEmpty) {
+      sync.status = SyncStatus.idle;
+      sync.lastError = null;
+    }
     notifyListeners();
   }
 

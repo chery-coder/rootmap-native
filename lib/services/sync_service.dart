@@ -23,7 +23,15 @@ import '../models/models.dart';
 enum SyncStatus { idle, syncing, synced, offline, error }
 
 class SyncService {
-  SyncService(this._store);
+  SyncService(this._store) {
+    final lastMs = _store.lastSyncedAtMs;
+    if (enabled && lastMs > 0) {
+      lastSyncedAt = DateTime.fromMillisecondsSinceEpoch(lastMs);
+      if (!_store.isDirty) {
+        status = SyncStatus.synced;
+      }
+    }
+  }
 
   final WordStateStore _store;
 
@@ -75,8 +83,10 @@ class SyncService {
       final merged = merge(local, remote);
       await _store.upsertMany(merged.values);
       await _store.markClean();
+      final now = DateTime.now();
+      await _store.setLastSyncedAtMs(now.millisecondsSinceEpoch);
       status = SyncStatus.synced;
-      lastSyncedAt = DateTime.now();
+      lastSyncedAt = now;
       return true;
     } on Exception catch (e) {
       status = SyncStatus.offline;
