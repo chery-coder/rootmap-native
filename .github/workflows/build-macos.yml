@@ -1,0 +1,38 @@
+name: Build macOS
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "lib/**"
+      - "pubspec.yaml"
+      - "macos/**"
+      - ".github/workflows/build-macos.yml"
+  workflow_dispatch:
+
+jobs:
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - run: flutter config --enable-macos-desktop
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+      - run: flutter build macos --release
+      - name: Package macOS DMG, ZIP & SHA-256
+        run: |
+          mkdir -p build/release
+          APP_PATH="build/macos/Build/Products/Release/rootmap.app"
+          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" build/release/RootMap-v1.0.0-macos.zip
+          hdiutil create -volname "RootMap" -srcfolder "$APP_PATH" -ov -format UDZO build/release/RootMap-v1.0.0-macos.dmg
+          (cd build/release && shasum -a 256 RootMap-v1.0.0-macos.dmg > RootMap-v1.0.0-macos.dmg.sha256)
+          (cd build/release && shasum -a 256 RootMap-v1.0.0-macos.zip > RootMap-v1.0.0-macos.zip.sha256)
+      - name: Upload macOS bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: rootmap-macos
+          path: build/release/
