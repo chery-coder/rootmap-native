@@ -2,6 +2,10 @@ name = "rootmap-sync"
 main = "worker.js"
 compatibility_date = "2026-11-19"
 
+routes = [
+  { pattern = "rootmap-sync.jingguohua.cc.cd", custom_domain = true }
+]
+
 # Create the database first and paste its id here:
 #   npx wrangler d1 create rootmap-sync
 [[d1_databases]]
