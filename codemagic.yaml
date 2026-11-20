@@ -1,0 +1,60 @@
+workflows:
+  ios-unsigned:
+    name: RootMap iOS (Unsigned IPA)
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      flutter: stable
+      xcode: latest
+    scripts:
+      - name: Get Flutter packages
+        script: flutter pub get
+      - name: Analyze & test
+        script: |
+          flutter analyze
+          flutter test
+      - name: Build iOS release (no codesign)
+        script: flutter build ios --release --no-codesign
+      - name: Package unsigned IPA & SHA-256
+        script: |
+          mkdir -p build/release Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qry build/release/RootMap-v1.0.0-ios-unsigned.ipa Payload
+          rm -rf Payload
+          (cd build/release && shasum -a 256 RootMap-v1.0.0-ios-unsigned.ipa > RootMap-v1.0.0-ios-unsigned.ipa.sha256)
+          ls -lh build/release/
+    artifacts:
+      - build/release/*.ipa
+      - build/release/*.sha256
+
+  macos-release:
+    name: RootMap macOS (DMG & ZIP)
+    instance_type: mac_mini_m2
+    max_build_duration: 45
+    environment:
+      flutter: stable
+      xcode: latest
+    scripts:
+      - name: Get Flutter packages
+        script: |
+          flutter config --enable-macos-desktop
+          flutter pub get
+      - name: Analyze & test
+        script: |
+          flutter analyze
+          flutter test
+      - name: Build macOS release
+        script: flutter build macos --release
+      - name: Package macOS DMG, ZIP & SHA-256
+        script: |
+          mkdir -p build/release
+          APP_PATH="build/macos/Build/Products/Release/rootmap.app"
+          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" build/release/RootMap-v1.0.0-macos.zip
+          hdiutil create -volname "RootMap" -srcfolder "$APP_PATH" -ov -format UDZO build/release/RootMap-v1.0.0-macos.dmg
+          (cd build/release && shasum -a 256 RootMap-v1.0.0-macos.dmg > RootMap-v1.0.0-macos.dmg.sha256)
+          (cd build/release && shasum -a 256 RootMap-v1.0.0-macos.zip > RootMap-v1.0.0-macos.zip.sha256)
+          ls -lh build/release/
+    artifacts:
+      - build/release/*.dmg
+      - build/release/*.zip
+      - build/release/*.sha256
