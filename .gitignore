@@ -23,3 +23,5 @@ Thumbs.db
 *.jks
 *.keystore
 ios/Runner/GoogleService-Info.plist
+
+.wrangler/
