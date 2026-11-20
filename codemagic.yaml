@@ -28,7 +28,7 @@ workflows:
       - build/release/*.sha256
 
   macos-release:
-    name: RootMap macOS (DMG & ZIP)
+    name: RootMap macOS Universal (Apple Silicon + Intel)
     instance_type: mac_mini_m2
     max_build_duration: 45
     environment:
@@ -43,16 +43,21 @@ workflows:
         script: |
           flutter analyze
           flutter test
-      - name: Build macOS release
+      - name: Build macOS Universal release (arm64 + x86_64)
         script: flutter build macos --release
-      - name: Package macOS DMG, ZIP & SHA-256
+      - name: Verify Universal Binary & package DMG/ZIP
         script: |
           mkdir -p build/release
           APP_PATH="build/macos/Build/Products/Release/rootmap.app"
-          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" build/release/RootMap-v1.0.0-macos.zip
-          hdiutil create -volname "RootMap" -srcfolder "$APP_PATH" -ov -format UDZO build/release/RootMap-v1.0.0-macos.dmg
-          (cd build/release && shasum -a 256 RootMap-v1.0.0-macos.dmg > RootMap-v1.0.0-macos.dmg.sha256)
-          (cd build/release && shasum -a 256 RootMap-v1.0.0-macos.zip > RootMap-v1.0.0-macos.zip.sha256)
+          BIN_PATH="$APP_PATH/Contents/MacOS/rootmap"
+          ARCH_INFO=$(lipo -info "$BIN_PATH")
+          echo "Binary architectures: $ARCH_INFO"
+          echo "$ARCH_INFO" | grep -q "arm64"
+          echo "$ARCH_INFO" | grep -q "x86_64"
+          ditto -c -k --sequesterRsrc --keepParent "$APP_PATH" build/release/RootMap-v1.0.0-macos-universal.zip
+          hdiutil create -volname "RootMap" -srcfolder "$APP_PATH" -ov -format UDZO build/release/RootMap-v1.0.0-macos-universal.dmg
+          (cd build/release && shasum -a 256 RootMap-v1.0.0-macos-universal.dmg > RootMap-v1.0.0-macos-universal.dmg.sha256)
+          (cd build/release && shasum -a 256 RootMap-v1.0.0-macos-universal.zip > RootMap-v1.0.0-macos-universal.zip.sha256)
           ls -lh build/release/
     artifacts:
       - build/release/*.dmg
