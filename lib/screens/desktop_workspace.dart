@@ -4,9 +4,11 @@ import 'package:flutter/material.dart';
 
 import '../models/models.dart';
 import '../services/app_state.dart';
+import '../services/speech_service.dart';
 import '../services/sync_service.dart';
 import '../theme.dart';
 import '../widgets/line_scene.dart';
+import '../widgets/pronounce_buttons.dart';
 
 enum _NavSection { allRoots, devRoots, favorites, notes }
 
@@ -1417,6 +1419,8 @@ class _DesktopWorkspaceState extends State<DesktopWorkspace> {
                             color: RootMapTheme.orange,
                           ),
                         ],
+                        const SizedBox(width: 2),
+                        SpeakIconButton(word: word.en),
                       ],
                     ),
                     const SizedBox(height: 6),
@@ -1775,31 +1779,38 @@ class _DesktopWorkspaceState extends State<DesktopWorkspace> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    RichText(
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      text: TextSpan(
-                                        style: const TextStyle(
-                                          fontSize: 16,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                        children: [
-                                          for (final part in word.parts)
-                                            TextSpan(
-                                              text: part.text,
-                                              style: TextStyle(
-                                                color: switch (part.part) {
-                                                  WordPart.prefix =>
-                                                    RootMapTheme.teal,
-                                                  WordPart.root =>
-                                                    RootMapTheme.orange,
-                                                  WordPart.suffix =>
-                                                    Colors.white,
-                                                },
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: RichText(
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            text: TextSpan(
+                                              style: const TextStyle(
+                                                fontSize: 16,
+                                                fontWeight: FontWeight.bold,
                                               ),
+                                              children: [
+                                                for (final part in word.parts)
+                                                  TextSpan(
+                                                    text: part.text,
+                                                    style: TextStyle(
+                                                      color: switch (part.part) {
+                                                        WordPart.prefix =>
+                                                          RootMapTheme.teal,
+                                                        WordPart.root =>
+                                                          RootMapTheme.orange,
+                                                        WordPart.suffix =>
+                                                          Colors.white,
+                                                      },
+                                                    ),
+                                                  ),
+                                              ],
                                             ),
-                                        ],
-                                      ),
+                                          ),
+                                        ),
+                                        SpeakIconButton(word: word.en),
+                                      ],
                                     ),
                                     const SizedBox(height: 6),
                                     Text(
@@ -2242,33 +2253,41 @@ class _WordInspectorPanelState extends State<_WordInspectorPanel> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Big color-coded word
+                  // Big color-coded word (click to pronounce)
                   Center(
-                    child: RichText(
-                      textAlign: TextAlign.center,
-                      text: TextSpan(
-                        style: const TextStyle(
-                          fontSize: 36,
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: 0.5,
-                        ),
-                        children: [
-                          for (final part in word.parts)
-                            TextSpan(
-                              text: part.text,
-                              style: TextStyle(
-                                color: switch (part.part) {
-                                  WordPart.prefix => RootMapTheme.teal,
-                                  WordPart.root => RootMapTheme.orange,
-                                  WordPart.suffix => Colors.white,
-                                },
-                              ),
+                    child: MouseRegion(
+                      cursor: SystemMouseCursors.click,
+                      child: GestureDetector(
+                        onTap: () => SpeechService.instance.speak(word.en),
+                        child: RichText(
+                          textAlign: TextAlign.center,
+                          text: TextSpan(
+                            style: const TextStyle(
+                              fontSize: 36,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 0.5,
                             ),
-                        ],
+                            children: [
+                              for (final part in word.parts)
+                                TextSpan(
+                                  text: part.text,
+                                  style: TextStyle(
+                                    color: switch (part.part) {
+                                      WordPart.prefix => RootMapTheme.teal,
+                                      WordPart.root => RootMapTheme.orange,
+                                      WordPart.suffix => Colors.white,
+                                    },
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 10),
+                  Center(child: PronounceBar(word: word.en)),
+                  const SizedBox(height: 10),
                   Center(
                     child: Text(
                       word.cn,

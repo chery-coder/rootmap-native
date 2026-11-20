@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 
 import '../models/models.dart';
 import '../services/app_state.dart';
+import '../services/speech_service.dart';
 import '../theme.dart';
 import '../widgets/line_scene.dart';
+import '../widgets/pronounce_buttons.dart';
 
 /// One word's scene, in the video's style:
 /// big split word (teal prefix, orange root, white suffix),
@@ -93,30 +95,35 @@ class _WordDetailScreenState extends State<WordDetailScreen> {
                     ),
                   ),
                 const SizedBox(height: 8),
-                // Big split word.
-                RichText(
-                  textAlign: TextAlign.center,
-                  text: TextSpan(
-                    style: const TextStyle(
-                      fontSize: 40,
-                      fontWeight: FontWeight.bold,
-                    ),
-                    children: [
-                      for (final part in word.parts)
-                        TextSpan(
-                          text: part.text,
-                          style: TextStyle(
-                            color: switch (part.part) {
-                              WordPart.prefix => RootMapTheme.teal,
-                              WordPart.root => RootMapTheme.orange,
-                              WordPart.suffix => Colors.white,
-                            },
+                // Big split word (tap to pronounce).
+                GestureDetector(
+                  onTap: () => SpeechService.instance.speak(word.en),
+                  child: RichText(
+                    textAlign: TextAlign.center,
+                    text: TextSpan(
+                      style: const TextStyle(
+                        fontSize: 40,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      children: [
+                        for (final part in word.parts)
+                          TextSpan(
+                            text: part.text,
+                            style: TextStyle(
+                              color: switch (part.part) {
+                                WordPart.prefix => RootMapTheme.teal,
+                                WordPart.root => RootMapTheme.orange,
+                                WordPart.suffix => Colors.white,
+                              },
+                            ),
                           ),
-                        ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-                const SizedBox(height: 8),
+                const SizedBox(height: 10),
+                PronounceBar(word: word.en),
+                const SizedBox(height: 10),
                 Text(
                   word.cn,
                   style: const TextStyle(fontSize: 20, color: Colors.white),
