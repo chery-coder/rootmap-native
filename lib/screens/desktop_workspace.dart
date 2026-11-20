@@ -159,6 +159,17 @@ class _DesktopWorkspaceState extends State<DesktopWorkspace> {
                   hintText: 'https://rootmap-sync.jingguohua.cc.cd',
                 ),
               ),
+              if (app.sync.lastError != null &&
+                  app.sync.lastError!.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Text(
+                  '上次同步异常：${app.sync.lastError}',
+                  style: const TextStyle(
+                    color: Colors.redAccent,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
             ],
           ),
         ),
