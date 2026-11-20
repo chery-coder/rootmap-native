@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 
 import '../services/app_state.dart';
+import 'desktop_workspace.dart';
 import 'lists_screen.dart';
 import 'map_screen.dart';
 import 'search_screen.dart';
 
-/// Bottom-tab shell: Map / Search / Favorites / Notes.
+/// Responsive shell: uses [DesktopWorkspace] on wide screens (PC Web / desktop,
+/// width >= 900) and the bottom-tab shell on narrow / mobile screens.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key, required this.app});
 
@@ -20,6 +22,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (MediaQuery.sizeOf(context).width >= 900) {
+      return DesktopWorkspace(app: widget.app);
+    }
+
     final pages = [
       MapScreen(app: widget.app),
       SearchScreen(app: widget.app),
