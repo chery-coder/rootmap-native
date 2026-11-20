@@ -7,4 +7,4 @@ compatibility_date = "2026-11-19"
 [[d1_databases]]
 binding = "DB"
 database_name = "rootmap-sync"
-database_id = "REPLACE_WITH_YOUR_D1_DATABASE_ID"
+database_id = "1785ce51-75d0-40b9-a280-591133fc5247"
